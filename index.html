@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>人脸识别联调 Demo</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #0b1020;
+        --panel: rgba(255, 255, 255, 0.08);
+        --text: rgba(255, 255, 255, 0.9);
+        --muted: rgba(255, 255, 255, 0.6);
+        --border: rgba(255, 255, 255, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+        background: radial-gradient(1200px 600px at 20% 10%, #1a275e 0%, transparent 60%),
+          radial-gradient(900px 500px at 90% 20%, #2a0a58 0%, transparent 55%),
+          var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+      }
+
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+
+      .hint {
+        margin: 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .grid {
+        display: flex;
+        gap: 16px;
+        align-items: stretch;
+      }
+
+      .panel {
+        flex: 1;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        backdrop-filter: blur(10px);
+      }
+
+      .panel h2 {
+        margin: 0 0 10px 0;
+        font-size: 14px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      .video {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        background: rgba(0, 0, 0, 0.25);
+      }
+
+      #videoImg {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+
+      pre {
+        margin: 0;
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.25);
+        color: var(--text);
+        overflow: auto;
+        min-height: 120px;
+        line-height: 1.45;
+      }
+
+      .row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+
+      label {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      input {
+        width: 360px;
+        max-width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.2);
+        color: var(--text);
+        outline: none;
+      }
+
+      button {
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.12);
+        color: var(--text);
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: rgba(255, 255, 255, 0.16);
+      }
+
+      .history-wrap {
+        margin-top: 8px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        overflow: auto;
+        max-height: 280px;
+        background: rgba(0, 0, 0, 0.2);
+      }
+
+      .history-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      .history-table th,
+      .history-table td {
+        padding: 10px 12px;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .history-table th {
+        color: var(--muted);
+        font-weight: 600;
+        position: sticky;
+        top: 0;
+        background: rgba(15, 20, 40, 0.95);
+      }
+
+      .history-table tbody tr:last-child td {
+        border-bottom: none;
+      }
+
+      .empty-hint {
+        margin: 0;
+        padding: 12px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .env-dashboard {
+        background: linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.07) 0%,
+          rgba(255, 255, 255, 0.03) 100%
+        );
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px 18px 16px;
+        backdrop-filter: blur(12px);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+      }
+
+      .env-dashboard-title {
+        margin: 0 0 14px 0;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .env-dashboard-title span {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: rgba(0, 0, 0, 0.2);
+      }
+
+      .env-cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+
+      .env-card {
+        position: relative;
+        border-radius: 14px;
+        padding: 16px 16px 14px;
+        background: rgba(12, 18, 40, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      }
+
+      .env-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1px;
+        background: linear-gradient(
+          145deg,
+          rgba(120, 180, 255, 0.35),
+          rgba(180, 120, 255, 0.15) 50%,
+          transparent 70%
+        );
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+      }
+
+      .env-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+        border-color: rgba(255, 255, 255, 0.18);
+      }
+
+      .env-card-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        font-size: 20px;
+        margin-bottom: 10px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .env-card h3 {
+        margin: 0 0 10px 0;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        line-height: 1.35;
+      }
+
+      .env-card .metric {
+        font-size: 22px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.02em;
+        color: var(--text);
+        line-height: 1.25;
+      }
+
+      .env-card .metric-sub {
+        margin-top: 6px;
+        font-size: 12px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .env-card .unit {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--muted);
+        margin-left: 2px;
+      }
+
+      @media (max-width: 900px) {
+        .grid {
+          flex-direction: column;
+        }
+
+        .env-cards {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      @media (max-width: 520px) {
+        .env-cards {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>人脸识别系统联调 Demo</h1>
+        <p class="hint">云平台：SQLite 历史 + 静态首页｜感知层：mock_sensor 模拟推送</p>
+      </header>
+
+      <section class="env-dashboard" aria-label="环境监控仪表盘">
+        <h2 class="env-dashboard-title">
+          环境监控仪表盘
+          <span>Environment Dashboard</span>
+        </h2>
+        <div class="env-cards">
+          <article class="env-card">
+            <div class="env-card-icon" aria-hidden="true">🌡️</div>
+            <h3>环境温湿度（DHT22）</h3>
+            <div class="metric">
+              <span id="envDhtTemp">--</span><span class="unit">°C</span>
+            </div>
+            <div class="metric-sub">
+              湿度 <span id="envDhtHumi">--</span><span class="unit">%</span>
+            </div>
+          </article>
+          <article class="env-card">
+            <div class="env-card-icon" aria-hidden="true">💡</div>
+            <h3>环境光强（光敏）</h3>
+            <div class="metric"><span id="envLight">--</span></div>
+            <div class="metric-sub">相对照度 / ADC（待接入）</div>
+          </article>
+          <article class="env-card">
+            <div class="env-card-icon" aria-hidden="true">🚨</div>
+            <h3>红外动态报警（人体红外）</h3>
+            <div class="metric"><span id="envPir">--</span></div>
+            <div class="metric-sub">PIR 状态（待接入）</div>
+          </article>
+        </div>
+      </section>
+
+      <div class="grid">
+        <section class="panel">
+          <h2>视频流展示（MJPEG）</h2>
+          <div class="row">
+            <label for="baseUrl">后端地址</label>
+            <input id="baseUrl" value="" />
+            <button id="applyBtn" type="button">应用</button>
+          </div>
+          <div class="video">
+            <img id="videoImg" alt="video feed" />
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>当前识别（每 1s 轮询 /get_results）</h2>
+          <pre id="resultsPre">{}</pre>
+
+          <h2 style="margin-top: 16px">最近识别记录（每 2s 轮询 /get_history）</h2>
+          <div class="history-wrap">
+            <table class="history-table" aria-label="识别历史">
+              <thead>
+                <tr>
+                  <th>姓名</th>
+                  <th>置信度</th>
+                  <th>时间戳</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+            <p id="historyEmpty" class="empty-hint" hidden>暂无历史记录，请启动 mock_sensor 或调用 POST /update_recognition</p>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      /** 使用相对路径，避免依赖固定 IP */
+      const VIDEO_FEED_PATH = "/video_feed";
+      const RESULTS_PATH = "/get_results";
+      const HISTORY_PATH = "/get_history";
+      const SENSORS_PATH = "/get_sensors";
+
+      const baseUrlInput = document.getElementById("baseUrl");
+      const applyBtn = document.getElementById("applyBtn");
+      const videoImg = document.getElementById("videoImg");
+      const resultsPre = document.getElementById("resultsPre");
+      const historyBody = document.getElementById("historyBody");
+      const historyEmpty = document.getElementById("historyEmpty");
+      const envDhtTemp = document.getElementById("envDhtTemp");
+      const envDhtHumi = document.getElementById("envDhtHumi");
+      const envLight = document.getElementById("envLight");
+      const envPir = document.getElementById("envPir");
+
+      function normalizeRecognition(obj) {
+        if (!obj || typeof obj !== "object") return null;
+        const name = obj.name ?? obj.person_name ?? null;
+        const confidence = obj.confidence ?? null;
+        const timestamp = obj.timestamp ?? null;
+        if (name == null && confidence == null && timestamp == null) return null;
+        return { name, confidence, timestamp };
+      }
+
+      function formatResultsForDisplay(raw) {
+        const norm = normalizeRecognition(raw);
+        if (!norm) {
+          return {
+            summary: "暂无实时识别数据（等待 POST /update_recognition）",
+            json: raw && typeof raw === "object" ? raw : {},
+          };
+        }
+        const summary =
+          `姓名: ${norm.name ?? "—"}\n` +
+          `置信度: ${norm.confidence ?? "—"}\n` +
+          `时间戳: ${norm.timestamp ?? "—"}`;
+        return { summary, json: norm };
+      }
+
+      function setVideoSrc() {
+        const url = `${VIDEO_FEED_PATH}?ts=${Date.now()}`;
+        videoImg.src = url;
+      }
+
+      function pickFirstDefined(...candidates) {
+        for (const v of candidates) {
+          if (v !== undefined && v !== null && v !== "") return v;
+        }
+        return undefined;
+      }
+
+      function pickNumber(...candidates) {
+        const v = pickFirstDefined(...candidates);
+        if (v === undefined) return null;
+        const n = Number(v);
+        return Number.isFinite(n) ? n : null;
+      }
+
+      /**
+       * 解析传感器 JSON（支持主格式与常见别名 / 嵌套 dht22）。
+       * 主格式: { temperature_c, humidity_pct, light, pir }
+       */
+      function applySensorPayload(raw) {
+        const dash = () => "--";
+        if (!raw || typeof raw !== "object") {
+          envDhtTemp.textContent = dash();
+          envDhtHumi.textContent = dash();
+          envLight.textContent = dash();
+          envPir.textContent = dash();
+          return;
+        }
+        const nest = raw.dht22 || raw.dht || raw.env || {};
+        const temp = pickNumber(
+          raw.temperature_c,
+          raw.temperature,
+          raw.temp_c,
+          raw.temp,
+          nest.temperature_c,
+          nest.temperature,
+          nest.temp
+        );
+        const hum = pickNumber(
+          raw.humidity_pct,
+          raw.humidity,
+          raw.rh,
+          nest.humidity_pct,
+          nest.humidity,
+          nest.rh
+        );
+        const lightVal = pickFirstDefined(
+          raw.light,
+          raw.lux,
+          raw.ambient_light,
+          raw.ldr,
+          raw.light_level,
+          nest.light,
+          nest.lux
+        );
+        const pirVal = pickFirstDefined(
+          raw.pir,
+          raw.motion,
+          raw.pir_triggered,
+          raw.ir_motion,
+          nest.pir,
+          nest.motion
+        );
+
+        envDhtTemp.textContent =
+          temp == null ? dash() : temp.toFixed(1);
+        envDhtHumi.textContent =
+          hum == null ? dash() : hum.toFixed(1);
+        envLight.textContent =
+          lightVal === undefined || lightVal === null
+            ? dash()
+            : String(lightVal);
+        envPir.textContent = formatPirDisplay(pirVal);
+      }
+
+      function formatPirDisplay(v) {
+        if (v === undefined || v === null || v === "") return "--";
+        if (v === true || v === 1 || v === "1") return "检测到";
+        if (v === false || v === 0 || v === "0") return "正常";
+        const s = String(v).trim();
+        if (/触发|有人|alarm|motion|detect/i.test(s)) return s;
+        if (/正常|无人|clear|ok|false/i.test(s)) return s.length ? s : "--";
+        return s;
+      }
+
+      async function pollSensorsOnce() {
+        const resp = await fetch(SENSORS_PATH, {
+          cache: "no-store",
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        applySensorPayload(data);
+      }
+
+      async function pollResultsOnce() {
+        const resp = await fetch(RESULTS_PATH, { cache: "no-store" });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const { summary, json } = formatResultsForDisplay(data);
+        resultsPre.textContent = summary + "\n\n" + JSON.stringify(json, null, 2);
+      }
+
+      function renderHistory(rows) {
+        historyBody.textContent = "";
+        if (!Array.isArray(rows) || rows.length === 0) {
+          historyEmpty.hidden = false;
+          return;
+        }
+        historyEmpty.hidden = true;
+        for (const row of rows) {
+          const tr = document.createElement("tr");
+          const name = row.name ?? row.person_name ?? "—";
+          const conf =
+            row.confidence != null ? Number(row.confidence).toFixed(4) : "—";
+          const ts = row.timestamp != null ? String(row.timestamp) : "—";
+          tr.innerHTML = `<td>${escapeHtml(name)}</td><td>${escapeHtml(
+            conf
+          )}</td><td>${escapeHtml(ts)}</td>`;
+          historyBody.appendChild(tr);
+        }
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      async function pollHistoryOnce() {
+        const resp = await fetch(HISTORY_PATH, { cache: "no-store" });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        renderHistory(data);
+      }
+
+      applyBtn.addEventListener("click", () => {
+        setVideoSrc();
+      });
+
+      if (baseUrlInput) baseUrlInput.value = "";
+
+      setVideoSrc();
+      pollResultsOnce().catch((e) => {
+        resultsPre.textContent = JSON.stringify({ error: String(e) }, null, 2);
+      });
+      pollHistoryOnce().catch(() => {
+        historyEmpty.hidden = false;
+        historyEmpty.textContent = "加载历史失败，请确认后端已启动";
+      });
+      pollSensorsOnce().catch(() => {
+        applySensorPayload(null);
+      });
+
+      setInterval(() => {
+        pollResultsOnce().catch((e) => {
+          resultsPre.textContent = JSON.stringify({ error: String(e) }, null, 2);
+        });
+      }, 1000);
+
+      setInterval(() => {
+        pollHistoryOnce().catch(() => {});
+      }, 2000);
+
+      setInterval(() => {
+        pollSensorsOnce().catch(() => {
+          applySensorPayload(null);
+        });
+      }, 2000);
+    </script>
+  </body>
+</html>
